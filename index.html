@@ -2518,7 +2518,6 @@ window.__VOPEN=open;window.__VSEL=name=>{const n=byName.get(name);if(n)select(n,
     const verified=records.filter(r=>!r.coverageOnly && r.verification==='verified').length;
     document.getElementById('methods-scope').textContent=span+'년 개최 '+editions.length+'회 · 전체 색인 '+records.length+'건 = 자료 기록 '+substantive+'건(원문 확인 '+verified+'건) + 회차 기본정보 '+profiles+'건.';
     document.getElementById('count-method-note').textContent='역할별 수는 한 자료가 여러 역할에 연결될 수 있어 중복됩니다.';
-    document.dispatchEvent(new Event('expo:research-change'));
   }
   updateScope();
   const meta=JSON.parse(document.getElementById('seed').textContent).archiveSchema;
