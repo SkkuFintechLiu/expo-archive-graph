@@ -1894,7 +1894,7 @@ window.__EXPO_API={
   get WN(){return WN},
   get IMG(){return IMG},
   get S(){return S},
-  recsOf, EK, esc, A, setLens, goExpo, fitsStage,
+  recsOf, EK, MAP_EK, esc, A, setLens, goExpo, fitsStage,
   openMeta:(id)=>MCX.open('val',id),
   toggleDrawer:()=>{const p=document.getElementById('panel');p.classList.toggle('drawer-force');},
   zoomOut:()=>{S.expo=null;save();ROT.td=innerWidth<820?24:20.5;renderAll();}
@@ -2226,7 +2226,7 @@ window.__VOPEN=open;window.__VSEL=name=>{const n=byName.get(name);if(n)select(n,
 
   function renderControls(rows) {
     const edition = A.EXPOS[expo];
-    const keys = A.EK();
+    const keys = A.MAP_EK();
     const index = keys.indexOf(expo);
     document.getElementById('ssYear').textContent = edition.year || parseInt(expo, 10);
     stageEl.dataset.expo = expo;
@@ -2240,8 +2240,8 @@ window.__VOPEN=open;window.__VSEL=name=>{const n=byName.get(name);if(n)select(n,
       ${link({href:profile,label:'국제박람회기구 개최 기록'})}
       ${rows.length ? '' : '<span>단계·역할 자료는 아직 수집되지 않았습니다.</span>'}
     </div>` : '';
-    document.getElementById('ssPrev').disabled = index === 0;
-    document.getElementById('ssNext').disabled = index === keys.length - 1;
+    document.getElementById('ssPrev').disabled = index <= 0;
+    document.getElementById('ssNext').disabled = index < 0 || index >= keys.length - 1;
 
     const roles = [['all', '전체 참여자', '#181816', rows.length]]
       .concat(A.WHO.map(([key, label, color]) => [key, label, color, rows.filter(r => r.who.includes(key)).length]));
@@ -2433,8 +2433,14 @@ window.__VOPEN=open;window.__VSEL=name=>{const n=byName.get(name);if(n)select(n,
   };
   document.getElementById('ssBack').onclick = () => window.closeExpoScene(false);
   document.getElementById('ssCloseFloating').onclick = () => window.closeExpoScene(false);
-  document.getElementById('ssPrev').onclick = () => A.goExpo(A.EK()[A.EK().indexOf(expo) - 1]);
-  document.getElementById('ssNext').onclick = () => A.goExpo(A.EK()[A.EK().indexOf(expo) + 1]);
+  function navigateEdition(offset) {
+    const keys = A.MAP_EK();
+    const current = keys.indexOf(expo);
+    const target = keys[current + offset];
+    if (current >= 0 && target) A.goExpo(target);
+  }
+  document.getElementById('ssPrev').onclick = () => navigateEdition(-1);
+  document.getElementById('ssNext').onclick = () => navigateEdition(1);
   document.getElementById('ssDrawerToggle').onclick = () => A.toggleDrawer();
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && !document.querySelector('dialog[open]') && stageEl.classList.contains('open')) window.closeExpoScene(false);
