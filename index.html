@@ -1605,7 +1605,13 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const DKEY='expo06_yoo_v3_data_'+SEED.ver,KEY='expo06_yoo_v3_'+SEED.ver;
 let DB=(()=>{try{return JSON.parse(localStorage.getItem(DKEY))}catch(e){return null}})()||{data:clone(SEED.data||SEED.base),schema:clone(SEED.schema),edits:clone(SEED.edits||[])};
 const saveDB=()=>{try{localStorage.setItem(DKEY,JSON.stringify(DB))}catch(e){}};
-let R,EXPOS,TX,RI;function bindData(){R=DB.data.R;EXPOS=DB.data.EXPOS;TX=DB.data.tx;RI={};R.forEach(r=>{if(r.stageRoles&&!Object.hasOwn(r.stageRoles,r.stage)){r.stageRoles={[r.stage]:r.who.slice()};r.stages=[r.stage]}RI[r.id]=r;(r.aliases||[]).forEach(id=>{RI[id]=r})})}bindData();
+let R,EXPOS,TX,RI;// Add these published records to archives saved by earlier versions.
+for (const record of SEED.base.R) {
+  if (record.id.startsWith('osaka2025_cleaner_') && !DB.data.R.some(saved => saved.id === record.id)) {
+    DB.data.R.push(clone(record));
+  }
+}
+function bindData(){R=DB.data.R;EXPOS=DB.data.EXPOS;TX=DB.data.tx;RI={};R.forEach(r=>{if(r.stageRoles&&!Object.hasOwn(r.stageRoles,r.stage)){r.stageRoles={[r.stage]:r.who.slice()};r.stages=[r.stage]}RI[r.id]=r;(r.aliases||[]).forEach(id=>{RI[id]=r})})}bindData();
 const editionYear = key => EXPOS[key].year || parseInt(key, 10);
 const EK = () => Object.keys(EXPOS).sort((a,b)=>(EXPOS[a].start||a).localeCompare(EXPOS[b].start||b));
 const MAP_EK = () => EK().filter(k=>recsOf(k).length>0);
