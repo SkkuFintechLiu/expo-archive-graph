@@ -806,7 +806,8 @@ window.createArchiveVideo = (() => {
       title: 'CCTV · 중국관 앞 청소 인력',
       time: '약 01:26–01:41 본인 발언 · 약 01:33–01:40 출연 화면',
       url: 'https://tv.cctv.com/2010/06/10/VIDE5NMqLNb2uJSSQauA54y8100610.shtml',
-      note: '외부 사이트용 재생 옵션을 확인하지 못했습니다. CCTV 원본 페이지에서 재생하세요.'
+      linkLabel: 'CCTV 원본에서 재생 ↗',
+      note: 'CCTV 공유 메뉴에서 외부 삽입용 재생기는 확인되지 않았습니다. 이 아카이브에 CCTV 원본 페이지를 삽입해 시험했을 때는 저작권 제한 안내가 표시되었습니다.'
     },
     sh2010_media_gate6: {
       title: 'CCTV 뉴스 · 6번 출입구 자원봉사 담당자',
@@ -828,7 +829,7 @@ window.createArchiveVideo = (() => {
     link.href = source.url;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
-    link.textContent = '원본 출처 열기 ↗';
+    link.textContent = source.linkLabel ?? '원본 출처 열기 ↗';
     if (source.embed) {
       const button = document.createElement('button');
       button.type = 'button';
