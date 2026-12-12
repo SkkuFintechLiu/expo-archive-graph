@@ -757,7 +757,7 @@ body{font-size:16px;line-height:1.65}body:not(.research-edit) #research-workbenc
 #jumpList p{grid-column:1/-1}
 @media(max-width:640px){#quickNav .strip{gap:4px;padding:0 6px}#quickNav button{padding:5px 8px;font-size:13px}#quickNav #chapter{font-size:12px}#quickNav #position{display:none}#jumpList{grid-template-columns:1fr}}
 </style>
-<nav id="quickNav"><div class="strip"><button id="contents" aria-haspopup="dialog" aria-controls="jumpBox"></button><span id="chapter"></span><span id="position"></span><button id="prevSec">‹</button><button id="nextSec">›</button><button id="topSec"></button></div><div id="progressLine"></div></nav>
+<nav id="quickNav"><div class="strip"><span id="chapter"></span><span id="position"></span><button id="prevSec">‹</button><button id="nextSec">›</button><button id="topSec"></button><button id="contents" aria-haspopup="dialog" aria-controls="jumpBox"></button></div><div id="progressLine"></div></nav>
 <dialog id="jumpBox" aria-labelledby="jumpTitle"><header><h2 id="jumpTitle"></h2><button id="jumpClose">×</button><input type="search" id="jumpSearch" autofocus></header><div id="jumpList"></div></dialog>
 <div class="participant-home">
 <div class="participant-mast">
@@ -824,11 +824,11 @@ body.pre #returnReader,body.in-scene #returnReader,body:has(#panel:not(.hide)) #
 #paperMap .pin:hover,#paperMap .pin:focus-visible{background:#004098;color:white}
 #paperMap .pin[aria-current=true]{background:#b82e1c;color:#fff}
 body.pre :is(#paperMap,#mapView,#paperTools),body.in-scene :is(#paperMap,#mapView,#paperTools),body:not(.flat) :is(#paperMap,#paperTools),body.flat :is(#labels,#gl,#spinEarth){display:none}
-body:has(#panel:not(.hide)) #mapView,body:has(#panel:not(.hide)) #paperTools{right:calc(min(390px,32vw) + 24px)}
+body:not(.flat):has(#panel:not(.hide)) #mapView{right:calc(min(390px,32vw) + 24px)}
 @media(max-width:920px){
  #paperMap{inset:calc(var(--topbar) + 151px) 5px 122px}
- #mapView,body:has(#panel:not(.hide)) #mapView{left:8px;right:auto;top:calc(var(--topbar) + 56px)}
- #paperTools,body:has(#panel:not(.hide)) #paperTools{top:calc(var(--topbar) + 56px);right:8px}
+ #mapView,body:not(.flat):has(#panel:not(.hide)) #mapView{left:8px;right:auto;top:calc(var(--topbar) + 56px)}
+ #paperTools{top:calc(var(--topbar) + 56px);right:8px}
  #reader .years article{flex-basis:100%}
 }
 </style><section id="lives" lang="ko" aria-labelledby="livesTitle">
@@ -2102,8 +2102,9 @@ pairs.push(
  '두 곳 모두 폐막 이후 구조물을 다루는 일이다. 몬트리올은 현장 사진, 밴쿠버는 사전 설계와 발주 기록이다. 작업자의 고용 형태나 생활 변화는 이 자료로 판단할 수 없다.']
 );
 const paper=document.getElementById('paperMap'),mapView=document.getElementById('mapView'),paperPins=document.getElementById('paperPins');
+let boundsDirty=true;
 let flat=localStorage.getItem('expo-projection')==='flat',mapVersion='',mapScale=1,panX=0,panY=0;
-function projection(){fitPaper();
+function projection(){boundsDirty=true;fitPaper();
  document.body.classList.toggle('flat',flat);
  mapView.textContent=flat?'◍  회전 지구본':'▤  세계지도';
  mapView.setAttribute('aria-pressed',String(flat));
@@ -2114,18 +2115,49 @@ mapView.onclick=()=>{flat=!flat;projection()};
 projection();
 function fitPaper(){mapScale=1;panX=panY=0;mapVersion=''}
 document.getElementById('fitPaper').onclick=fitPaper;
-function zoomMap(n){const old=mapScale;mapScale=Math.min(5,Math.max(1,mapScale*n));panX*=mapScale/old;panY*=mapScale/old;mapVersion=''}
+function zoomMap(n,x,y){
+ if(x===undefined){
+  const key=tourKey||S.expo, w=paper.clientWidth,h=paper.clientHeight;
+  const width=Math.min(w,2*h)*mapScale;
+  const [lat,lon]=EXPOS[key]?.ll||[0,0];
+  x=key?panX+lon*width/360:0;y=key?panY-lat*width/360:0;
+ }
+ const old=mapScale;mapScale=Math.min(5,Math.max(1,mapScale*n));
+ panX=x+(panX-x)*mapScale/old;panY=y+(panY-y)*mapScale/old;
+ mapVersion='';
+}
 document.getElementById('zoomUp').onclick=()=>zoomMap(1.4);
 document.getElementById('zoomDown').onclick=()=>zoomMap(1/1.4);
 let grip;
 paper.onpointerdown=e=>{if(e.target.closest('button'))return;paper.setPointerCapture(e.pointerId);grip=[e.clientX-panX,e.clientY-panY]};
 paper.onpointermove=e=>{if(grip){panX=e.clientX-grip[0];panY=e.clientY-grip[1];mapVersion=''}};
 paper.onlostpointercapture=()=>grip=null;
-paper.onwheel=e=>{e.preventDefault();zoomMap(e.deltaY>0?.85:1.18)};
+paper.onwheel=e=>{e.preventDefault();const b=paper.getBoundingClientRect();zoomMap(e.deltaY>0?.85:1.18,e.clientX-b.left-b.width/2,e.clientY-b.top-b.height/2)};
 const atlas=document.getElementById('atlas');
+const mapParts=['.map-bar','#side','#panel','#journey','#tl','#mapView','#paperTools','#returnReader'].map(selector=>document.querySelector(selector));
+const dirtyMap=()=>{boundsDirty=true};
+const layoutObserver=new ResizeObserver(dirtyMap);
+mapParts.forEach(el=>layoutObserver.observe(el));
+addEventListener('resize',dirtyMap);
+function fitAvailable(){
+ boundsDirty=false;
+ const [bar,side,panel,trip,time,view,tools,back]=mapParts.map(el=>el.getBoundingClientRect());
+ const stack=innerWidth<=920;
+ const drawer=stack&&innerHeight>560;
+ const l=stack?8:Math.ceil(side.right)+12;
+ const r=panel.width&&!drawer?Math.ceil(innerWidth-panel.left)+10:stack?8:14;
+ const y=Math.ceil(Math.max(bar.bottom,stack?side.bottom:0))+7;
+ const t=Math.ceil(y+Math.max(view.height,tools.height,back.height+(stack&&back.width?46:0)))+8;
+ const b=Math.ceil(innerHeight-Math.min(time.top,trip.height?trip.top:Infinity,drawer&&panel.height?panel.top:Infinity))+8;
+ for(const [prop,val] of Object.entries({'map-l':l,'map-r':r,'map-t':t,'map-b':b,'tools-w':tools.width,'controls-y':y}))
+  document.body.style.setProperty('--'+prop,val+'px');
+ fitPaper();
+}
+
 function drawMap(){
+ if(boundsDirty)fitAvailable();
  const key=tourKey||S.expo;
- const stamp=[innerWidth,innerHeight,key,tourPair,S.lens,EARTH_TEX.version,window.__ExpoMascots?.mode(),EXPOS['1970']?.name].join('|');
+ const stamp=[innerWidth,innerHeight,paper.clientWidth,paper.clientHeight,key,tourPair,S.lens,EARTH_TEX.version,window.__ExpoMascots?.mode(),EXPOS['1970']?.name].join('|');
  if(mapVersion===stamp)return;
  mapVersion=stamp;
  const w=paper.clientWidth,h=paper.clientHeight;
@@ -2150,8 +2182,8 @@ function drawMap(){
  }
  for(const p of points){
   const active=p.k===key,short=w<700,city=EXPOS[p.k].city;
-  const rails=short&&h-height>234;
-  const bw=rails?Math.min(108,Math.floor(w/4)-8):short?49:108,bh=short?28:31;
+  const rails=short&&h-height>234&&h>370;
+  const tiny=h<235||w<350;const bw=rails?Math.min(108,Math.floor(w/4)-8):short?(tiny?41:49):108,bh=tiny?23:short?28:31;
   let best=null;
   for(let y=5;y<h-bh;y+=bh+4)for(let x=5;x<w-bw;x+=rails?bw+6:9){
    if(rails&&y+bh>y0-4&&y<y0+height+4)continue;
@@ -2395,7 +2427,7 @@ function renderTL(){
 }
 function renderPanel(){const el=document.getElementById('panel');let h='';
  if(S.expo){const e=EXPOS[S.expo];const rs=recsOf(S.expo);const nl=S.lens?recsOf(S.expo,S.lens).length:rs.length;
-  h=`<div class="ph"><div class="kick">${editionYear(S.expo)} · ${esc(e.city)}${MCX.isEdited('expo:'+S.expo)?'<span class="ed">학생 편집</span>':''}<button class="mbtn" data-meta="expo:${S.expo}">메타</button></div><h2>${esc(e.name)}</h2><div class="d">${esc(e.per)} · 기록 ${rs.length}점${S.lens?` · ${esc(WN[S.lens])} ${nl}점`:''}</div></div><div class="pb">`;
+  h=`<div class="ph"><button type="button" class="panel-close" data-panel-close aria-label="닫기">×</button><div class="kick">${editionYear(S.expo)} · ${esc(e.city)}${MCX.isEdited('expo:'+S.expo)?'<span class="ed">학생 편집</span>':''}<button class="mbtn" data-meta="expo:${S.expo}">메타</button></div><h2>${esc(e.name)}</h2><div class="d">${esc(e.per)} · 기록 ${rs.length}점${S.lens?` · ${esc(WN[S.lens])} ${nl}점`:''}</div></div><div class="pb">`;
   if(S.lens&&!nl)h+=`<div class="warn">이 박람회에는 ‘${esc(WN[S.lens])}’의 기록이 아직 없습니다. 학생이 모은 기록이 어디에 기울어 있는지도 이 전시가 보여 주는 것입니다.</div>`;
   h+=`<div class="rail">${STAGES.map(([sk,sn])=>{const ss=rs.filter(r=>fitsStage(r,sk,S.lens));const sl=ss.length;return `<div class="st ${ss.length?'':'empty'}">${esc(sn)} <small>${sl}</small></div>`+(ss.length?ss.sort((a,b)=>(S.lens?(b.who.includes(S.lens)-a.who.includes(S.lens)):0)).map(r=>rcard(r)).join(''):'<p class="note">기록 없음</p>')}).join('')}</div>`}
  else if(S.lens){const rs=R.filter(r=>!r.coverageOnly&&r.who.includes(S.lens));
@@ -2404,7 +2436,7 @@ function renderPanel(){const el=document.getElementById('panel');let h='';
   <div class="warn">참여자 유형과 박람회 단계는 자료 제목과 출처 설명에 근거한 편집 분류입니다. 빈칸은 현 자료로 단정할 수 없음을 의미합니다.</div>
   <p class="note">총 기록 ${R.length}건 · 학생 원자료 ${R.filter(r=>r.layer==='stu').length}건 · 공개 보충 ${R.filter(r=>r.layer==='pub').length}건 (항목 수는 실제 인원수가 아닙니다).</p></div>`}
  el.innerHTML=h;el.classList.toggle('hide',!S.expo && !S.lens);el.scrollTop=0;el.querySelectorAll('[data-meta]').forEach(b=>b.onclick=e=>{e.stopPropagation();MCX.open('val',b.dataset.meta)});el.querySelectorAll('[data-panel-close]').forEach(b=>b.onclick=()=>goExpo(null))}
-function renderAll(){mapVersion="";syncJourney();renderSide();renderTL();renderPanel();updLabels();document.dispatchEvent(new Event("expo:research-change"))}
+function renderAll(){dirtyMap();mapVersion="";syncJourney();renderSide();renderTL();renderPanel();updLabels();document.dispatchEvent(new Event("expo:research-change"))}
 function setLens(k){clearTour();S.expo=null;S.lens=S.lens===k?null:k;save();colorPeople();buildArcs();renderAll();ROT.td=innerWidth<820?26:22}
 function goExpo(k, opts){clearTour();
   if(!S.entered)enter();
@@ -3555,6 +3587,7 @@ query.oninput=()=>{
 };
 query.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)rows.find(r=>!r.btn.hidden)?.btn.click()};
 $('contents').onclick=()=>{query.value='';query.oninput();update();box.showModal();query.focus();if(active>3)rows[active].btn.scrollIntoView({block:'center'})};
+box.addEventListener('click',e=>{if(e.target===box&&e.clientX<box.getBoundingClientRect().left)box.close()});
 $('jumpClose').onclick=()=>box.close();
 $('prevSec').onclick=()=>go(active-1);$('nextSec').onclick=()=>go(active+1);$('topSec').onclick=()=>go(0);
 function schedule(){if(!frame)frame=requestAnimationFrame(update)}
@@ -3564,4 +3597,27 @@ new MutationObserver(init).observe(document.documentElement,{attributes:true,att
 init();
 })();
 </script>
-</body></html>
+<style>
+#jumpBox{inset:0 0 0 auto;margin:0;width:min(410px,96vw);height:100dvh;max-height:100dvh;border-radius:0;overscroll-behavior:contain}
+#jumpList{grid-template-columns:1fr}
+#jumpClose{font-size:22px;line-height:1}
+#jumpBox header{z-index:1;border-bottom:1px solid #cad3de;margin-bottom:8px}
+#paperMap .pin{min-height:0}
+#paperMap{inset:var(--map-t,150px) var(--map-r,12px) var(--map-b,130px) var(--map-l,256px)}
+#paperTools{display:flex;gap:4px}
+body.flat #mapView,body.flat #paperTools{top:var(--controls-y);right:var(--map-r);left:auto}
+body.flat #mapView{right:calc(var(--map-r) + var(--tools-w) + 8px)}
+@media(min-width:921px) and (max-width:1100px){body.flat #mapView,body.flat #paperTools button,body.flat #returnReader{font-size:12px;padding:5px 7px}}
+body.flat #returnReader{top:var(--controls-y);left:var(--map-l)}
+@media(max-width:920px){
+ body.flat #mapView{left:var(--map-l);right:auto}
+ body.flat #returnReader{top:calc(var(--controls-y) + 46px)}
+ body.flat #panel{height:min(40dvh, max(150px,100dvh - 412px));bottom:70px}
+ body.flat #mapView,body.flat #paperTools button,body.flat #returnReader{font-size:12px;min-height:36px;padding:5px 9px}
+ body.flat #journey{left:50%;bottom:69px}
+}
+@media(max-height:560px) and (max-width:920px){
+ body.flat:has(#panel:not(.hide)) #panel{height:auto;top:calc(var(--topbar) + 52px);left:auto;width:42vw}
+ body.flat #returnReader{display:none}
+}
+</style></body></html>
