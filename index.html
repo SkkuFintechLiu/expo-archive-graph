@@ -733,6 +733,32 @@ body{font-size:16px;line-height:1.65}body:not(.research-edit) #research-workbenc
 <div class="toast" id="toast"></div>
 <aside id="mc" aria-label="메타콘솔"></aside>
 <section id="gate" class="exhibition-home" aria-labelledby="participant-heading">
+<style>
+#gate{scroll-padding-top:65px}
+#gate .evidence-key{top:55px}
+#quickNav{position:sticky;top:0;z-index:15;background:#faf8f2;border-bottom:1px solid #c2cbd5;box-shadow:0 2px 8px #132a4810}
+#quickNav .strip{height:54px;display:flex;align-items:center;gap:8px;width:min(100%,1260px);padding:0 clamp(16px,4vw,62px);margin:auto}
+#quickNav button,#jumpBox button{font-size:14px;font-weight:600;line-height:1.3;font-family:inherit;min-height:40px;cursor:pointer;border:1px solid #bcc9d6;color:#103d73;background:white;border-radius:5px;padding:6px 12px;white-space:nowrap}
+#quickNav #contents,#jumpBox button[aria-current]{background:#004098;color:white;border-color:#004098}
+#quickNav button:disabled{opacity:.36;cursor:default}
+#quickNav button:hover:not(:disabled),#jumpBox button:hover{box-shadow:inset 0 0 0 2px #6489b4}
+#quickNav #chapter{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:700;font-size:14px;color:#173651}
+#quickNav #position{font-size:12px;font-variant-numeric:tabular-nums;color:#526780}
+#progressLine{height:3px;background:#bb402a;position:absolute;bottom:-1px;left:0;width:100%;transform:scaleX(0);transform-origin:left}
+#jumpBox{width:min(720px,94vw);max-height:85dvh;overflow:auto;background:#faf8f2;color:#143457;border:0;border-radius:10px;padding:0;box-shadow:0 14px 50px #00193650}
+#jumpBox::backdrop{background:#0a1a30aa}
+#jumpBox header{position:sticky;top:0;background:#faf8f2;padding:18px 20px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#jumpBox h2{margin:0;flex:1;font-size:21px}
+#jumpBox input{width:100%;border:1px solid #8c9eb3;padding:11px;font:inherit;font-size:16px;background:white;color:#17293b;border-radius:5px}
+#jumpList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:4px 20px 20px}
+#jumpList button{display:flex;align-items:center;text-align:left;gap:12px;white-space:normal;min-height:44px;font-size:14px}
+#jumpList button[hidden]{display:none}
+#jumpList small{font-size:11px;font-variant-numeric:tabular-nums;opacity:.8}
+#jumpList p{grid-column:1/-1}
+@media(max-width:640px){#quickNav .strip{gap:4px;padding:0 6px}#quickNav button{padding:5px 8px;font-size:13px}#quickNav #chapter{font-size:12px}#quickNav #position{display:none}#jumpList{grid-template-columns:1fr}}
+</style>
+<nav id="quickNav"><div class="strip"><button id="contents" aria-haspopup="dialog" aria-controls="jumpBox"></button><span id="chapter"></span><span id="position"></span><button id="prevSec">‹</button><button id="nextSec">›</button><button id="topSec"></button></div><div id="progressLine"></div></nav>
+<dialog id="jumpBox" aria-labelledby="jumpTitle"><header><h2 id="jumpTitle"></h2><button id="jumpClose">×</button><input type="search" id="jumpSearch" autofocus></header><div id="jumpList"></div></dialog>
 <div class="participant-home">
 <div class="participant-mast">
 <span class="archive-wordmark">만국박람회 - 주목받지 못한 사람</span>
@@ -3450,5 +3476,92 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='childList')m.addedNode
 document.addEventListener('expo:research-change',()=>{walk();});document.addEventListener('change',e=>{if(['languagePicker','languagePickerHome'].includes(e.target?.id)){lang=e.target.value;localStorage.setItem('expo-ui-lang',lang);apply()}});document.addEventListener('DOMContentLoaded',apply);setTimeout(apply,0);document.addEventListener('change',e=>{if(['languagePicker','languagePickerHome'].includes(e.target?.id))setTimeout(()=>document.dispatchEvent(new Event('expo:lang-change')),0)});
 })();
 
+</script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id),gate=$('gate'),box=$('jumpBox'),query=$('jumpSearch'),list=$('jumpList');
+const rows=[
+ ['.participant-mast','전시 소개','展览介绍','Introduction','展示紹介'],
+ ['#lives','인물 비교','人物对照','People across eras','人物比較'],
+ ['#research-overview-title','자료 개요','资料概览','Overview','資料概要'],
+ ['#evidence-matrix','기록 색인','档案索引','Record index','記録索引'],
+ ['#demolition-entry-title','폐막 후 철거','闭幕后拆除','After closing','閉幕後の解体'],
+ ['#research-build-title','건설 노동자','建筑工人','Construction workers','建設労働者'],
+ ['#research-run-title','현장 운영','现场运营','Venue staff','会場運営'],
+ ['#research-legacy-title','시설 관리','设施维护','Maintenance','施設管理'],
+ ['#research-asian-volunteer-title','자원봉사자','志愿者','Volunteers','ボランティア'],
+ ['#kr-expo-title','대전 · 여수','大田与丽水','Daejeon & Yeosu','大田・麗水'],
+ ['#shanghai-media-heading','상하이 현장','上海现场','Shanghai on site','上海の現場'],
+ ['#shanghai-artpalace-heading','중화예술궁','中华艺术宫','China Art Museum','中華芸術宮'],
+ ['#expo-video-audit-title','회차별 영상','历届影像','Videos by edition','開催別映像'],
+ ...[...gate.querySelectorAll('#expo-video-audit h3')].map((h,i)=>[h,...['2005 아이치|2005 爱知|2005 Aichi|2005 愛知','2008 사라고사|2008 萨拉戈萨|2008 Zaragoza|2008 サラゴサ','2010 상하이|2010 上海|2010 Shanghai|2010 上海','2012 여수|2012 丽水|2012 Yeosu|2012 麗水','2015 밀라노|2015 米兰|2015 Milan|2015 ミラノ','2017 아스타나|2017 阿斯塔纳|2017 Astana|2017 アスタナ','2020 두바이|2020 迪拜|2020 Dubai|2020 ドバイ','2025 오사카|2025 大阪|2025 Osaka|2025 大阪'][i].split('|')]),
+ ['#archive-photo-heading','현장 사진','现场照片','Photographs','現場写真'],
+ ['#archive-method','연구 방법','研究方法','Research methods','研究方法']
+].map(([target,...labels])=>({target:typeof target==='string'?gate.querySelector(target):target,labels})).filter(row=>row.target);
+let active=-1,locale=0,frame=0,picked=-1,offset=-1;
+const words=[
+ ['목차','검색 · 주제, 도시, 연도','맨 위','이전 섹션','다음 섹션','닫기','검색 결과가 없습니다.'],
+ ['目录','搜索主题、城市或年份','顶部','上一节','下一节','关闭','没有匹配的章节。'],
+ ['Contents','Search topic, city or year','Top','Previous section','Next section','Close','No matching sections.'],
+ ['目次','テーマ、都市、年で検索','先頭','前の項目','次の項目','閉じる','該当する項目はありません。']
+];
+function go(i){
+ if(i<0||i>=rows.length)return;
+ if(box.open)box.close();
+ const target=rows[i].target;
+ target.tabIndex=-1;target.focus({preventScroll:true});
+ gate.scrollTop=i===0?0:gate.scrollTop+target.getBoundingClientRect().top-82;
+ picked=i;offset=gate.scrollTop;
+ update();
+}
+function update(){
+ frame=0;if(gate.classList.contains('off'))return;
+ const max=gate.scrollHeight-gate.clientHeight;
+ let i=0;
+ rows.forEach((r,j)=>{if(r.target.getBoundingClientRect().top<=86)i=j});
+ if(max>0&&gate.scrollTop>=max-2)i=rows.length-1;
+ if(Math.abs(gate.scrollTop-offset)>1)picked=-1;
+ if(picked>=0)i=picked;
+ $('progressLine').style.transform='scaleX('+(max?gate.scrollTop/max:0)+')';
+ if(i===active)return;
+ active=i;
+ $('chapter').textContent=rows[i].labels[locale];
+ $('position').textContent=(i+1)+' / '+rows.length;
+ $('prevSec').disabled=!i;$('nextSec').disabled=i===rows.length-1;
+ rows.forEach((r,j)=>{if(i===j)r.btn.setAttribute('aria-current','location');else r.btn.removeAttribute('aria-current')});
+}
+const empty=document.createElement('p');
+function init(){
+ locale=Math.max(0,['ko','zh','en','ja'].indexOf(document.documentElement.lang));
+ const [name,hint,top,prev,next,close,none]=words[locale];
+ $('contents').textContent='☰ '+name;$('jumpTitle').textContent=name;$('quickNav').ariaLabel=name;
+ $('topSec').textContent='↑ '+top;query.placeholder=hint;query.ariaLabel=hint;empty.textContent=none;
+ for(const [id,label] of [['prevSec',prev],['nextSec',next],['jumpClose',close]]){$(id).ariaLabel=label;$(id).title=label}
+ list.replaceChildren();
+ rows.forEach((r,i)=>{
+  const btn=document.createElement('button'),num=document.createElement('small');
+  num.textContent=String(i+1).padStart(2,'0');
+  btn.append(num,r.labels[locale]);btn.onclick=()=>go(i);list.append(btn);r.btn=btn;
+ });
+ empty.hidden=true;list.append(empty);active=-1;update();
+}
+query.oninput=()=>{
+ const tokens=query.value.trim().toLowerCase().split(/\s+/);
+ for(const row of rows){
+  const keys=[...row.labels,row.target.querySelector('h2,h3')?.textContent||row.target.textContent.slice(0,80)].join(' ').toLowerCase();
+  row.btn.hidden=!tokens.every(t=>keys.includes(t));
+ }
+ empty.hidden=rows.some(r=>!r.btn.hidden);box.scrollTop=0;
+};
+query.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)rows.find(r=>!r.btn.hidden)?.btn.click()};
+$('contents').onclick=()=>{query.value='';query.oninput();update();box.showModal();query.focus();if(active>3)rows[active].btn.scrollIntoView({block:'center'})};
+$('jumpClose').onclick=()=>box.close();
+$('prevSec').onclick=()=>go(active-1);$('nextSec').onclick=()=>go(active+1);$('topSec').onclick=()=>go(0);
+function schedule(){if(!frame)frame=requestAnimationFrame(update)}
+gate.addEventListener('scroll',schedule,{passive:true});
+new ResizeObserver(schedule).observe(gate.querySelector('.participant-home'));
+new MutationObserver(init).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+init();
+})();
 </script>
 </body></html>
